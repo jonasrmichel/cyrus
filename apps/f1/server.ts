@@ -90,12 +90,18 @@ function setupDirectories(): void {
  */
 function createEdgeWorkerConfig(): EdgeWorkerConfig {
 	// Create primary test repository configuration
+	// F1_PLATFORM=gitlab switches repo hosting URL from GitHub to GitLab
+	// for testing platform-aware procedure routing (glab-mr subroutines, etc.)
+	const isGitLabPlatform = process.env.F1_PLATFORM?.toLowerCase() === "gitlab";
+
 	const repository: RepositoryConfig = {
 		id: "f1-test-repo",
 		name: "F1 Test Repository",
 		repositoryPath: CYRUS_REPO_PATH,
 		baseBranch: "main",
-		githubUrl: "https://github.com/f1-test/primary-repo",
+		...(isGitLabPlatform
+			? { gitlabUrl: "https://gitlab.com/f1-test/primary-repo" }
+			: { githubUrl: "https://github.com/f1-test/primary-repo" }),
 		linearWorkspaceId: "cli-workspace",
 		workspaceBaseDir: DEFAULT_WORKTREES_BASE_DIR,
 		isActive: true,
@@ -165,6 +171,12 @@ function createEdgeWorkerConfig(): EdgeWorkerConfig {
 		claudeDefaultFallbackModel: "haiku",
 		// Enable all tools including Edit(**), Bash, etc. for full testing capability
 		defaultAllowedTools: getAllTools(),
+		// CLI workspace credentials (required for CLI issue tracker + RPC registration)
+		linearWorkspaces: {
+			"cli-workspace": {
+				linearToken: "cli-mode-token",
+			},
+		},
 	};
 
 	return config;
